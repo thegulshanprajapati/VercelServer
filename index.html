@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>AnaChat — Live Server Status</title>
+  <style>
+    :root {
+      --bg: #080a10;
+      --elev: #0f131d;
+      --card: #131926;
+      --border: rgba(255,255,255,0.08);
+      --border-s: rgba(255,255,255,0.14);
+      --text: #f5f7fc;
+      --muted: #8b97ad;
+      --rose: #f43f62;
+      --violet: #8b5cf6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(600px 320px at 12% -10%, rgba(139,92,246,0.18), transparent 65%),
+        radial-gradient(540px 300px at 92% 0%, rgba(244,63,98,0.16), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      padding: 20px 14px 48px;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .hero {
+      background: linear-gradient(135deg, rgba(46,16,101,0.7), rgba(136,19,55,0.55));
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.4);
+    }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .logo {
+      width: 46px; height: 46px; border-radius: 15px;
+      background: linear-gradient(135deg, #7c3aed, #f43f62);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 20px; color: #fff;
+      box-shadow: 0 8px 20px rgba(244,63,98,0.35);
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; }
+    .brand p { font-size: 12px; color: rgba(255,255,255,0.78); }
+    .overall {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 14px; border-radius: 99px;
+      font-size: 12px; font-weight: 800; letter-spacing: 0.2px;
+      background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.2);
+    }
+    .overall.ok { background: rgba(16,185,129,0.2); border-color: rgba(52,211,153,0.5); color: #6ee7b7; }
+    .overall.warn { background: rgba(245,158,11,0.2); border-color: rgba(251,191,36,0.5); color: #fcd34d; }
+    .overall.bad { background: rgba(239,68,68,0.22); border-color: rgba(248,113,113,0.5); color: #fca5a5; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .dot.ok { background: var(--green); box-shadow: 0 0 10px var(--green); animation: pulse 1.8s infinite; }
+    .dot.warn { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+    .dot.bad { background: var(--red); box-shadow: 0 0 10px var(--red); }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 0 4px; font-size: 12px; color: var(--muted);
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      font: inherit; font-weight: 700; font-size: 12px; cursor: pointer;
+      padding: 8px 14px; border-radius: 11px; border: 1px solid var(--border-s);
+      background: var(--card); color: var(--text); transition: transform 0.1s, background 0.15s;
+    }
+    button:hover { background: #1c2538; }
+    button:active { transform: scale(0.96); }
+    button.primary { background: linear-gradient(135deg, #7c3aed, #6d28d9); border-color: transparent; color: #fff; }
+    button:disabled { opacity: 0.55; cursor: default; }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .kpi span { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi strong { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .kpi small { font-size: 11px; color: var(--muted); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .card-head h2 { font-size: 15px; font-weight: 800; }
+    .card-head p { font-size: 11.5px; color: var(--muted); word-break: break-all; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap;
+      background: rgba(255,255,255,0.06); color: var(--muted);
+    }
+    .pill.ok { background: rgba(16,185,129,0.16); color: #34d399; }
+    .pill.warn { background: rgba(245,158,11,0.16); color: #fbbf24; }
+    .pill.bad { background: rgba(239,68,68,0.18); color: #f87171; }
+    .rows { display: flex; flex-direction: column; }
+    .row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 0; border-top: 1px solid var(--border); font-size: 12.5px;
+    }
+    .row span { color: var(--muted); }
+    .row code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+      color: var(--text); background: rgba(255,255,255,0.06); padding: 2px 7px; border-radius: 6px;
+    }
+    .alert {
+      border-radius: 12px; padding: 10px 12px; font-size: 12px;
+      background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.35); color: #fca5a5;
+    }
+    .alert.warn { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.35); color: #fcd34d; }
+    .alert.ok { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.32); color: #6ee7b7; }
+    .ep-list { display: flex; flex-direction: column; gap: 6px; }
+    .ep {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; border-radius: 11px; background: var(--elev); border: 1px solid var(--border);
+      font-size: 12px; text-decoration: none; color: var(--text);
+    }
+    .ep:hover { border-color: var(--border-s); }
+    .ep b { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; }
+    .mth {
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px;
+      background: rgba(56,189,248,0.16); color: var(--cyan); margin-right: 6px;
+    }
+    .mth.post { background: rgba(139,92,246,0.2); color: #c4b5fd; }
+    .foot { text-align: center; font-size: 11.5px; color: var(--muted); padding-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="brand">
+        <div class="logo">A</div>
+        <div>
+          <h1>AnaChat Server Status</h1>
+          <p>Live realtime health for Relay, Vercel API &amp; connected APKs</p>
+        </div>
+      </div>
+      <div class="overall" id="overallBadge"><span class="dot" id="overallDot"></span><span id="overallText">Checking…</span></div>
+    </header>
+
+    <div class="toolbar">
+      <span id="lastChecked">Running first check…</span>
+      <div class="btn-row">
+        <button id="btnWsProbe">Test WebSocket Handshake</button>
+        <button class="primary" id="btnRefresh">Refresh Now</button>
+      </div>
+    </div>
+
+    <section class="kpis">
+      <div class="kpi">
+        <span>APKs Connected</span>
+        <strong id="kpiClients">—</strong>
+        <small id="kpiClientsSub">Live on Render WS</small>
+      </div>
+      <div class="kpi">
+        <span>Active Rooms</span>
+        <strong id="kpiRooms">—</strong>
+        <small>Default: anachat-prod</small>
+      </div>
+      <div class="kpi">
+        <span>Relay Ping</span>
+        <strong id="kpiRelayMs">—</strong>
+        <small>Render HTTPS /health</small>
+      </div>
+      <div class="kpi">
+        <span>Vercel API</span>
+        <strong id="kpiApiMs">—</strong>
+        <small id="kpiStorage">Storage: checking…</small>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Render WebSocket Relay</h2>
+            <p>wss://anachatrelay.onrender.com</p>
+          </div>
+          <span class="pill" id="relayPill"><span class="dot" id="relayDot"></span><span id="relayStatus">Checking</span></span>
+        </div>
+        <div class="rows">
+          <div class="row"><span>Mode</span><code id="relayMode">—</code></div>
+          <div class="row"><span>Server Storage</span><code id="relayStorage">—</code></div>
+          <div class="row"><span>Connected APKs / Admin</span><code id="relayClients">—</code></div>
+          <div class="row"><span>WS Handshake Test</span><code id="wsProbeOut">Tap button above</code></div>
+        </div>
+        <div class="alert warn" id="relayNote" hidden></div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <h2>Vercel Serverless API</h2>
+            <p id="vercelHost">—</p>
+          </div>
+          <span class="pill" id="apiPill"><span class="dot" id="apiDot"></span><span id="apiStatus">Checking</span></span>
+        </div>
+        <div class="rows">
+          <div class="row"><span>Runtime</span><code id="apiRuntime">—</code></div>
+          <div class="row"><span>Database Backend</span><code id="apiBackend">—</code></div>
+          <div class="row"><span>WebSockets</span><code>Use Render WS</code></div>
+          <div class="row"><span>Admin URL Field</span><code id="adminCopyUrl">—</code></div>
+        </div>
+        <div class="alert" id="apiNote" hidden></div>
+      </article>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>API Endpoints</h2>
+          <p>Chats &amp; media always stay on-device — server never stores messages.</p>
+        </div>
+      </div>
+      <div class="ep-list">
+        <a class="ep" href="/api/health" target="_blank" rel="noopener"><span><em class="mth">GET</em><b>/api/health</b></span><span style="color:var(--muted)">API status &amp; DB mode</span></a>
+        <a class="ep" href="/api/users" target="_blank" rel="noopener"><span><em class="mth">GET</em><b>/api/users</b></span><span style="color:var(--muted)">Admin user directory</span></a>
+        <div class="ep"><span><em class="mth post">POST</em><b>/api/users/register</b></span><span style="color:var(--muted)">APK metadata registration</span></div>
+        <div class="ep"><span><em class="mth post">POST</em><b>/api/signal/send</b></span><span style="color:var(--muted)">60s TTL signal queue (Upstash)</span></div>
+        <div class="ep"><span><em class="mth">GET</em><b>/api/signal/poll</b></span><span style="color:var(--muted)">Drain transient signals</span></div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      Auto-refreshes every <b id="countdown">15</b>s &bull; Real live checks only (zero fake metrics)
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      const RENDER_HEALTH = 'https://anachatrelay.onrender.com/health';
+      const RENDER_WS = 'wss://anachatrelay.onrender.com';
+      const $ = (id) => document.getElementById(id);
+      let secs = 15;
+      let checking = false;
+
+      $('vercelHost').textContent = location.origin;
+      $('adminCopyUrl').textContent = location.origin;
+
+      function setPill(pillId, dotId, textId, tone, label) {
+        $(pillId).className = 'pill ' + tone;
+        $(dotId).className = 'dot ' + tone;
+        $(textId).textContent = label;
+      }
+
+      async function checkAll() {
+        if (checking) return;
+        checking = true;
+        $('btnRefresh').disabled = true;
+
+        let relayOk = false;
+        let apiOk = false;
+        let apiWarn = false;
+
+        // 1) Check Render WebSocket Relay /health
+        const t0 = performance.now();
+        try {
+          const r = await fetch(RENDER_HEALTH, { cache: 'no-store' });
+          const ms = Math.round(performance.now() - t0);
+          const data = await r.json();
+          if (r.ok && data && data.ok) {
+            relayOk = true;
+            const clients = Number(data.clients || 0);
+            const rooms = Number(data.rooms || 0);
+            setPill('relayPill', 'relayDot', 'relayStatus', 'ok', 'Online');
+            $('kpiClients').textContent = String(clients);
+            $('kpiClientsSub').textContent = clients > 0 ? 'APK / Admin live now' : 'No APK open right now';
+            $('kpiRooms').textContent = String(rooms);
+            $('kpiRelayMs').textContent = ms + ' ms';
+            $('relayMode').textContent = data.mode || 'stateless-relay';
+            $('relayStorage').textContent = data.storage || 'none';
+            $('relayClients').textContent = clients + (clients === 1 ? ' connected' : ' connected');
+            const rn = $('relayNote');
+            rn.hidden = false;
+            rn.className = clients > 0 ? 'alert ok' : 'alert warn';
+            rn.textContent = clients > 0
+              ? `Live connection confirmed: ${clients} active WebSocket client(s) connected to the relay right now.`
+              : 'Relay server is ON and ready, but 0 APKs are currently connected (open AnaChat or AnaChatAdmin on a phone to see count rise).';
+          } else {
+            throw new Error('HTTP ' + r.status);
+          }
+        } catch (err) {
+          setPill('relayPill', 'relayDot', 'relayStatus', 'bad', 'Offline');
+          $('kpiClients').textContent = '0';
+          $('kpiClientsSub').textContent = 'Relay unreachable';
+          $('kpiRooms').textContent = '0';
+          $('kpiRelayMs').textContent = 'ERR';
+          const rn = $('relayNote');
+          rn.hidden = false;
+          rn.className = 'alert';
+          rn.textContent = 'Render relay did not respond (may be sleeping on free tier — try Refresh again in ~20s). ' + (err.message || '');
+        }
+
+        // 2) Check Vercel Serverless API /api/health
+        const t1 = performance.now();
+        try {
+          const r = await fetch('/api/health', { cache: 'no-store' });
+          const ms = Math.round(performance.now() - t1);
+          const txt = await r.text();
+          let data = null;
+          try { data = JSON.parse(txt); } catch (_) {}
+          if (r.ok && data && data.ok) {
+            apiOk = true;
+            const st = data.storage || 'unconfigured';
+            apiWarn = st === 'unconfigured';
+            setPill('apiPill', 'apiDot', 'apiStatus', apiWarn ? 'warn' : 'ok', apiWarn ? 'No DB Yet' : 'Online');
+            $('kpiApiMs').textContent = ms + ' ms';
+            $('kpiStorage').textContent = 'DB: ' + st;
+            $('apiRuntime').textContent = data.runtime || 'vercel-serverless';
+            $('apiBackend').textContent = st;
+            const an = $('apiNote');
+            an.hidden = false;
+            if (apiWarn) {
+              an.className = 'alert warn';
+              an.textContent = 'API is running! Add UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN (or Supabase env vars) in Vercel to persist registered users.';
+            } else {
+              an.className = 'alert ok';
+              an.textContent = `Persistent User Directory ready (${st}). Paste ${location.origin} into AnaChatAdmin Settings.`;
+            }
+          } else {
+            throw new Error(`HTTP ${r.status}: ${txt.slice(0, 100).replace(/\s+/g, ' ')}`);
+          }
+        } catch (err) {
+          setPill('apiPill', 'apiDot', 'apiStatus', 'bad', 'Error');
+          $('kpiApiMs').textContent = 'ERR';
+          $('kpiStorage').textContent = 'Check Vercel logs';
+          $('apiRuntime').textContent = 'error';
+          $('apiBackend').textContent = '—';
+          const an = $('apiNote');
+          an.hidden = false;
+          an.className = 'alert';
+          an.textContent = '/api/health failed — make sure lib/store.js is uploaded at the repo root! Details: ' + (err.message || '');
+        }
+
+        // Overall badge
+        const ob = $('overallBadge');
+        const od = $('overallDot');
+        const ot = $('overallText');
+        if (relayOk && apiOk && !apiWarn) {
+          ob.className = 'overall ok'; od.className = 'dot ok'; ot.textContent = 'All Systems Live';
+        } else if (relayOk && apiOk && apiWarn) {
+          ob.className = 'overall warn'; od.className = 'dot warn'; ot.textContent = 'Live • Add DB Env Vars';
+        } else if (relayOk || apiOk) {
+          ob.className = 'overall warn'; od.className = 'dot warn'; ot.textContent = 'Partial Outage';
+        } else {
+          ob.className = 'overall bad'; od.className = 'dot bad'; ot.textContent = 'Servers Unreachable';
+        }
+
+        $('lastChecked').textContent = 'Last checked: ' + new Date().toLocaleTimeString();
+        secs = 15;
+        $('countdown').textContent = String(secs);
+        $('btnRefresh').disabled = false;
+        checking = false;
+      }
+
+      function probeWebSocket() {
+        const out = $('wsProbeOut');
+        const btn = $('btnWsProbe');
+        btn.disabled = true;
+        out.textContent = 'Connecting…';
+        const t0 = performance.now();
+        let done = false;
+        let ws;
+        const finish = (msg) => {
+          if (done) return;
+          done = true;
+          out.textContent = msg;
+          btn.disabled = false;
+          try { ws && ws.close(); } catch (_) {}
+        };
+        const timer = setTimeout(() => finish('Timed out (8s)'), 8000);
+        try {
+          ws = new WebSocket(RENDER_WS);
+          ws.onopen = () => {
+            ws.send(JSON.stringify({ type: 'hello', client: 'status-probe', senderId: 'probe_' + Date.now(), room: 'anachat-prod' }));
+          };
+          ws.onmessage = (e) => {
+            try {
+              const p = JSON.parse(e.data);
+              if (p && p.type === 'server_ack') {
+                clearTimeout(timer);
+                const other = Math.max(0, Number(p.peers || 1) - 1);
+                finish(`OK • ${Math.round(performance.now() - t0)} ms • ${other} other peer(s)`);
+              }
+            } catch (_) {}
+          };
+          ws.onerror = () => { clearTimeout(timer); finish('WS Error'); };
+        } catch (_) {
+          clearTimeout(timer);
+          finish('Blocked');
+        }
+      }
+
+      $('btnRefresh').onclick = checkAll;
+      $('btnWsProbe').onclick = probeWebSocket;
+      setInterval(() => {
+        secs--;
+        if (secs <= 0) checkAll();
+        else $('countdown').textContent = String(secs);
+      }, 1000);
+
+      checkAll();
+    })();
+  </script>
+</body>
+</html>
