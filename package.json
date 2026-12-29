@@ -1,0 +1,12 @@
+{
+  "name": "anachat-vercel-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AnaChat Vercel Serverless API — Persistent User Directory, Admin Sync & TTL Signal Relay (No Chat Storage)",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "mongodb": "^6.10.0"
+  }
+}
