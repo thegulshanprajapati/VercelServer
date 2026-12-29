@@ -6,7 +6,7 @@ module.exports = async (req, res) => {
   if (storageMode() === 'unconfigured') {
     return res.status(503).json({
       ok: false,
-      error: 'Database not configured. Add UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN (or SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY) in Vercel Environment Variables.'
+      error: 'Database not configured. Add MONGODB_URI (MongoDB Atlas), UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN, or SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY in Vercel Environment Variables.'
     });
   }
   if (!checkAdminAuth(req)) {
