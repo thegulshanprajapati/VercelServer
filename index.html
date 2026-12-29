@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>AnaChat — Live Server Status</title>
+  <style>
+    :root {
+      --bg: #080a10;
+      --elev: #0f131d;
+      --card: #131926;
+      --border: rgba(255,255,255,0.08);
+      --border-s: rgba(255,255,255,0.14);
+      --text: #f5f7fc;
+      --muted: #8b97ad;
+      --rose: #f43f62;
+      --violet: #8b5cf6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(600px 320px at 12% -10%, rgba(139,92,246,0.18), transparent 65%),
+        radial-gradient(540px 300px at 92% 0%, rgba(244,63,98,0.16), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      padding: 20px 14px 48px;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .hero {
+      background: linear-gradient(135deg, rgba(46,16,101,0.72), rgba(136,19,55,0.58));
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 22px;
+      padding: 20px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.4);
+    }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .logo {
+      width: 46px; height: 46px; border-radius: 15px;
+      background: linear-gradient(135deg, #7c3aed, #f43f62);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 20px; color: #fff;
+      box-shadow: 0 8px 20px rgba(244,63,98,0.35);
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; }
+    .brand p { font-size: 12px; color: rgba(255,255,255,0.78); }
+    .overall {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 14px; border-radius: 99px;
+      font-size: 12px; font-weight: 800; letter-spacing: 0.2px;
+      background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.2);
+    }
+    .overall.ok { background: rgba(16,185,129,0.2); border-color: rgba(52,211,153,0.5); color: #6ee7b7; }
+    .overall.warn { background: rgba(245,158,11,0.2); border-color: rgba(251,191,36,0.5); color: #fcd34d; }
+    .overall.bad { background: rgba(239,68,68,0.22); border-color: rgba(248,113,113,0.5); color: #fca5a5; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .dot.ok { background: var(--green); box-shadow: 0 0 10px var(--green); animation: pulse 1.8s infinite; }
+    .dot.warn { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+    .dot.bad { background: var(--red); box-shadow: 0 0 10px var(--red); }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 0 4px; font-size: 12px; color: var(--muted);
+    }
+    button {
+      font: inherit; font-weight: 700; font-size: 12px; cursor: pointer;
+      padding: 8px 14px; border-radius: 11px; border: 1px solid var(--border-s);
+      background: linear-gradient(135deg, #7c3aed, #6d28d9); border-color: transparent; color: #fff;
+      transition: transform 0.1s;
+    }
+    button:active { transform: scale(0.96); }
+    button:disabled { opacity: 0.55; cursor: default; }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .kpi span { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi strong { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .kpi small { font-size: 11px; color: var(--muted); }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .card-head h2 { font-size: 15px; font-weight: 800; }
+    .card-head p { font-size: 11.5px; color: var(--muted); word-break: break-all; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap;
+      background: rgba(255,255,255,0.06); color: var(--muted);
+    }
+    .pill.ok { background: rgba(16,185,129,0.16); color: #34d399; }
+    .pill.warn { background: rgba(245,158,11,0.16); color: #fbbf24; }
+    .pill.bad { background: rgba(239,68,68,0.18); color: #f87171; }
+    .rows { display: flex; flex-direction: column; }
+    .row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 0; border-top: 1px solid var(--border); font-size: 12.5px;
+    }
+    .row span { color: var(--muted); }
+    .row code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+      color: var(--text); background: rgba(255,255,255,0.06); padding: 2px 7px; border-radius: 6px;
+    }
+    .alert {
+      border-radius: 12px; padding: 10px 12px; font-size: 12px;
+      background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.35); color: #fca5a5;
+    }
+    .alert.warn { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.35); color: #fcd34d; }
+    .alert.ok { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.32); color: #6ee7b7; }
+    .ep-list { display: flex; flex-direction: column; gap: 6px; }
+    .ep {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; border-radius: 11px; background: var(--elev); border: 1px solid var(--border);
+      font-size: 12px; text-decoration: none; color: var(--text);
+    }
+    .ep:hover { border-color: var(--border-s); }
+    .ep b { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; }
+    .mth {
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px;
+      background: rgba(56,189,248,0.16); color: var(--cyan); margin-right: 6px;
+    }
+    .mth.post { background: rgba(139,92,246,0.2); color: #c4b5fd; }
+    .foot { text-align: center; font-size: 11.5px; color: var(--muted); padding-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="brand">
+        <div class="logo">A</div>
+        <div>
+          <h1>AnaChat Server Status</h1>
+          <p>100% Vercel + MongoDB Atlas &bull; No Render required</p>
+        </div>
+      </div>
+      <div class="overall" id="overallBadge"><span class="dot" id="overallDot"></span><span id="overallText">Checking…</span></div>
+    </header>
+
+    <div class="toolbar">
+      <span id="lastChecked">Running first check…</span>
+      <button id="btnRefresh">Refresh Now</button>
+    </div>
+
+    <section class="kpis">
+      <div class="kpi">
+        <span>APKs Active (60s)</span>
+        <strong id="kpiActive">—</strong>
+        <small id="kpiActiveSub">Checking DB…</small>
+      </div>
+      <div class="kpi">
+        <span>Registered Users</span>
+        <strong id="kpiUsers">—</strong>
+        <small>Metadata only</small>
+      </div>
+      <div class="kpi">
+        <span>API Latency</span>
+        <strong id="kpiApiMs">—</strong>
+        <small>Vercel /api/health</small>
+      </div>
+      <div class="kpi">
+        <span>Database</span>
+        <strong id="kpiDb" style="font-size:17px">—</strong>
+        <small>Zero chat storage</small>
+      </div>
+    </section>
+
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h2>Vercel Serverless Backend</h2>
+          <p id="vercelHost">—</p>
+        </div>
+        <span class="pill" id="apiPill"><span class="dot" id="apiDot"></span><span id="apiStatus">Checking</span></span>
+      </div>
+      <div class="rows">
+        <div class="row"><span>Runtime</span><code id="apiRuntime">—</code></div>
+        <div class="row"><span>Database Backend</span><code id="apiBackend">—</code></div>
+        <div class="row"><span>Realtime Transport</span><code id="apiTransport">http-polling-60s-ttl</code></div>
+        <div class="row"><span>Signal Auto-Delete</span><code>60 seconds (TTL)</code></div>
+        <div class="row"><span>Chat History on Server</span><code>None (on-device only)</code></div>
+      </div>
+      <div class="alert warn" id="apiNote" hidden></div>
+    </article>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>API Endpoints</h2>
+          <p>Both AnaChat.apk &amp; AnaChatAdmin.apk connect directly to these endpoints.</p>
+        </div>
+      </div>
+      <div class="ep-list">
+        <a class="ep" href="/api/health" target="_blank" rel="noopener"><span><em class="mth">GET</em><b>/api/health</b></span><span style="color:var(--muted)">Status, DB &amp; active APK count</span></a>
+        <a class="ep" href="/api/users" target="_blank" rel="noopener"><span><em class="mth">GET</em><b>/api/users</b></span><span style="color:var(--muted)">Admin user directory</span></a>
+        <div class="ep"><span><em class="mth post">POST</em><b>/api/users/register</b></span><span style="color:var(--muted)">APK signup &amp; presence heartbeat</span></div>
+        <div class="ep"><span><em class="mth post">POST</em><b>/api/signal/send</b></span><span style="color:var(--muted)">Send live packet (60s TTL)</span></div>
+        <div class="ep"><span><em class="mth">GET</em><b>/api/signal/poll</b></span><span style="color:var(--muted)">Poll live packets by cursor</span></div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      Auto-refreshes every <b id="countdown">10</b>s &bull; Real live checks only (zero fake metrics)
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      let secs = 10;
+      let checking = false;
+      $('vercelHost').textContent = location.origin;
+
+      function setPill(pillId, dotId, textId, tone, label) {
+        $(pillId).className = 'pill ' + tone;
+        $(dotId).className = 'dot ' + tone;
+        $(textId).textContent = label;
+      }
+
+      async function checkAll() {
+        if (checking) return;
+        checking = true;
+        $('btnRefresh').disabled = true;
+        const ob = $('overallBadge'), od = $('overallDot'), ot = $('overallText');
+        const an = $('apiNote');
+
+        const t0 = performance.now();
+        try {
+          const r = await fetch('/api/health', { cache: 'no-store' });
+          const ms = Math.round(performance.now() - t0);
+          const txt = await r.text();
+          let data = null;
+          try { data = JSON.parse(txt); } catch (_) {}
+          if (!r.ok || !data || !data.ok) {
+            throw new Error(`HTTP ${r.status}: ${txt.slice(0, 120).replace(/\s+/g, ' ')}`);
+          }
+          const st = data.storage || 'unconfigured';
+          const noDb = st === 'unconfigured';
+          const users = data.usersCount;
+          const active = data.activeApks;
+
+          $('kpiApiMs').textContent = ms + ' ms';
+          $('kpiDb').textContent = st;
+          $('apiRuntime').textContent = data.runtime || 'vercel-serverless';
+          $('apiBackend').textContent = st;
+          $('apiTransport').textContent = data.transport || 'http-polling-60s-ttl';
+          $('kpiUsers').textContent = users == null ? '—' : String(users);
+          $('kpiActive').textContent = active == null ? '—' : String(active);
+          $('kpiActiveSub').textContent = noDb
+            ? 'Add MONGODB_URI'
+            : (active > 0 ? 'APK connected live' : 'No APK open right now');
+
+          setPill('apiPill', 'apiDot', 'apiStatus', noDb ? 'warn' : 'ok', noDb ? 'No DB Yet' : 'Online');
+          an.hidden = false;
+          if (noDb) {
+            ob.className = 'overall warn'; od.className = 'dot warn'; ot.textContent = 'Add MONGODB_URI';
+            an.className = 'alert warn';
+            an.textContent = 'Vercel API is running! Now re-upload updated files (package.json + lib/store.js) and add MONGODB_URI in Vercel → Settings → Environment Variables, then Redeploy.';
+          } else {
+            ob.className = 'overall ok'; od.className = 'dot ok';
+            ot.textContent = active > 0 ? `Live • ${active} APK(s) Active` : 'All Systems Live';
+            an.className = 'alert ok';
+            an.textContent = active > 0
+              ? `Connected to ${st}. ${active} APK(s) active in the last 60 seconds (${users || 0} registered total).`
+              : `Connected to ${st}. Server is ON and ready — open AnaChat or AnaChatAdmin on your phone to connect.`;
+          }
+        } catch (err) {
+          ob.className = 'overall bad'; od.className = 'dot bad'; ot.textContent = 'API Error';
+          setPill('apiPill', 'apiDot', 'apiStatus', 'bad', 'Error');
+          $('kpiApiMs').textContent = 'ERR';
+          $('kpiDb').textContent = 'error';
+          an.hidden = false;
+          an.className = 'alert';
+          an.textContent = '/api/health failed: ' + (err.message || 'Unknown error');
+        }
+
+        $('lastChecked').textContent = 'Last checked: ' + new Date().toLocaleTimeString();
+        secs = 10;
+        $('countdown').textContent = String(secs);
+        $('btnRefresh').disabled = false;
+        checking = false;
+      }
+
+      $('btnRefresh').onclick = checkAll;
+      setInterval(() => {
+        secs--;
+        if (secs <= 0) checkAll();
+        else $('countdown').textContent = String(secs);
+      }, 1000);
+      checkAll();
+    })();
+  </script>
+</body>
+</html>
