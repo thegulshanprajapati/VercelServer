@@ -1,15 +1,18 @@
 'use strict';
-const { storageMode, handleCors } = require('../lib/store');
+const { storageMode, handleCors, getHealthSummary } = require('../lib/store');
 
-module.exports = (req, res) => {
+module.exports = async (req, res) => {
   if (handleCors(req, res)) return;
   const mode = storageMode();
+  const summary = await getHealthSummary();
   res.status(200).json({
     ok: true,
-    service: 'AnaChat Vercel Serverless API',
+    service: 'AnaChat Vercel API',
     runtime: 'vercel-serverless',
     storage: mode,
-    websockets: false,
-    note: 'Use Upstash Redis or Supabase Postgres for persistent registered users. Pair with Render WS for 50ms realtime calls.'
+    transport: 'http-polling-60s-ttl',
+    usersCount: summary.usersCount,
+    activeApks: summary.activeApks,
+    ts: Date.now()
   });
 };
